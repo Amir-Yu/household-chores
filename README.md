@@ -4,6 +4,8 @@
 
 [![Open your Home Assistant instance and add this repository to HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Amir-Yu&repository=household-chores&category=integration)
 
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/R5W72C4HNU)
+
 A Home Assistant integration that answers one question: **who is in charge of what, and when?**
 
 - A **Chores** page in the sidebar: tasks, times of day, and a weekly table of who is on duty.
