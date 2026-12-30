@@ -1,4 +1,8 @@
+<p align="center"><img src="https://raw.githubusercontent.com/Amir-Yu/household-chores/main/custom_components/chore_rota/brand/icon@2x.png" width="128" alt="Household Chores icon"></p>
+
 # Household Chores
+
+[![Open your Home Assistant instance and add this repository to HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Amir-Yu&repository=household-chores&category=integration)
 
 A Home Assistant integration that answers one question: **who is in charge of what, and when?**
 
@@ -11,11 +15,34 @@ A Home Assistant integration that answers one question: **who is in charge of wh
 
 There is no ticking off, no points and no approvals.
 
+## Screenshots
+
+The names are made up.
+
+The **Chores** page:
+
+![The Chores page, showing who is on duty over the coming days](https://raw.githubusercontent.com/Amir-Yu/household-chores/main/docs/images/page.png)
+
+Editing a chore, with the weekly table of who is on duty:
+
+![The chore form: task, days, times of day and a table of people](https://raw.githubusercontent.com/Amir-Yu/household-chores/main/docs/images/form.png)
+
+The dashboard card's three views (today, week and history):
+
+![Three dashboard cards: today and tomorrow, this week, and history](https://raw.githubusercontent.com/Amir-Yu/household-chores/main/docs/images/cards.png)
+
 ## Install
 
-1. In HACS, add this repository as a custom repository of type **Integration**, then install it.
+Needs Home Assistant 2025.1 or newer and [HACS](https://hacs.xyz/).
+
+1. Press the button below, or in HACS add `https://github.com/Amir-Yu/household-chores` as a custom repository of type **Integration**. Then download it.
+
+   [![Open your Home Assistant instance and add this repository to HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Amir-Yu&repository=household-chores&category=integration)
+
 2. Restart Home Assistant.
-3. Go to **Settings → Devices & services → Add integration** and pick **Household Chores**.
+3. Press the button below, or go to **Settings → Devices & services → Add integration** and pick **Household Chores**.
+
+   [![Open your Home Assistant instance and start setting up Household Chores.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=chore_rota)
 
 ## Set up people
 
@@ -45,3 +72,7 @@ uv venv -p 3.14 .venv && uv pip install -p .venv/bin/python -r requirements_test
 .venv/bin/pytest
 node --test tests/js/*.mjs
 ```
+
+## License
+
+[MIT](LICENSE)
