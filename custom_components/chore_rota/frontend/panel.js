@@ -185,7 +185,7 @@ class HouseholdChoresPanel extends HTMLElement {
       el('h2', {}, d.id ? t('edit_chore') : t('new_chore')),
       el('h3', {}, t('task')),
       el('input', {
-        class: 'field', value: d.name, 'ariaLabel': t('task'),
+        class: 'field', value: d.name, maxLength: 100, 'ariaLabel': t('task'),
         oninput: (e) => { d.name = e.target.value; },
       }),
       el('h3', {}, t('when')),
@@ -196,7 +196,7 @@ class HouseholdChoresPanel extends HTMLElement {
       el('h3', {}, t('times')),
       ...d.slots.map((slot) => el('div', { class: 'row' },
         el('input', {
-          value: slot.name, 'ariaLabel': t('slot_name'),
+          value: slot.name, maxLength: 50, 'ariaLabel': t('slot_name'),
           oninput: (e) => { slot.name = e.target.value; slotLabels.get(slot.id).textContent = slot.name; },
         }),
         // A plain text box: a time input crashes the Home Assistant Mac app.
@@ -210,7 +210,8 @@ class HouseholdChoresPanel extends HTMLElement {
           type: 'button', onclick: () => { d.slots = d.slots.filter((s) => s !== slot); redraw(); },
         }, t('remove')))),
       el('button', {
-        type: 'button', onclick: () => { d.slots.push({ id: newId(), name: '', time: '16:00' }); redraw(); },
+        type: 'button', disabled: d.slots.length >= 24,
+        onclick: () => { d.slots.push({ id: newId(), name: '', time: '16:00' }); redraw(); },
       }, t('add_time')),
       el('h3', {}, t('who')),
       this._whoTable(slotLabels),

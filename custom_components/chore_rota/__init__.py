@@ -15,7 +15,7 @@ from homeassistant.loader import async_get_integration
 
 from . import websocket
 from .const import DOMAIN, NAME, SIGNAL_CHANGED
-from .manager import ChoreManager
+from .manager import ChoreManager, chore_store
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.SENSOR]
@@ -54,3 +54,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     frontend.async_remove_panel(hass, PANEL_URL)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Deleting the integration also deletes its chores and history."""
+    await chore_store(hass).async_remove()

@@ -36,6 +36,8 @@ view: today   # today, week or history
 
 Each turn is recorded when its time passes. It says **whose turn it was**, not whether the chore was done. Turns changed by hand are marked with who the rota had. History starts on the day of installation and is kept for two years.
 
+Deleting the integration under **Devices & services** also deletes all chores and history. To keep them, don't delete it: restarting, reloading and updating are safe.
+
 ## Development
 
 ```sh

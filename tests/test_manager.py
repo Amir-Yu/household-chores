@@ -171,3 +171,27 @@ async def test_moving_a_recorded_slot_later_does_not_record_it_again(hass, manag
         await manager.async_set_turn(chore.id, TODAY, "am", "person.sam")
     await tick("09:00")
     assert len(manager.history) == 1 and len(calls) == 1
+
+
+async def test_rejected_edit_does_not_drop_a_due_reminder(hass, manager, clock):
+    calls = phone(hass, "alex")
+    await manager.async_save(chore_data())
+    clock("07:00")  # the turn is due, but the minute tick has not run yet
+    with pytest.raises(ChoreError):
+        await manager.async_save(chore_data(id="nope"))
+    await hass.async_block_till_done()
+    assert len(calls) == 1 and len(manager.history) == 1
+
+
+@pytest.mark.parametrize("chore_id", [["x"], 5])
+async def test_wrong_type_of_chore_id_rejected(manager, chore_id):
+    with pytest.raises(ChoreError):
+        await manager.async_save(chore_data(id=chore_id))
+
+
+async def test_removing_the_integration_deletes_its_data(hass, hass_storage, setup, manager):
+    await manager.async_save(chore_data())
+    assert DOMAIN in hass_storage
+    await hass.config_entries.async_remove(setup.entry_id)
+    await hass.async_block_till_done()
+    assert DOMAIN not in hass_storage

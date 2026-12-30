@@ -24,6 +24,10 @@ REMINDER_WINDOW = timedelta(minutes=2)
 KEEP_OVERRIDE_DAYS = 31
 
 
+def chore_store(hass: HomeAssistant) -> Store[dict]:
+    return Store(hass, 1, DOMAIN)
+
+
 class ChoreManager:
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
@@ -31,7 +35,7 @@ class ChoreManager:
         self.history: list[dict] = []
         self._processed_until: datetime = dt_util.now()
         self._day: date = self._processed_until.date()
-        self._store: Store[dict] = Store(hass, 1, DOMAIN)
+        self._store = chore_store(hass)
         self._lock = asyncio.Lock()
         self._listeners: list[Callable[[], None]] = []
 
@@ -94,6 +98,8 @@ class ChoreManager:
     async def async_save(self, data: dict) -> Chore:
         def change(now: datetime) -> Chore:
             chore_id = data.get("id")
+            if chore_id is not None and not isinstance(chore_id, str):
+                raise ChoreError("This chore no longer exists.")
             previous = self.chores.get(chore_id) if chore_id else None
             if chore_id and previous is None:
                 raise ChoreError("This chore no longer exists.")
@@ -133,17 +139,20 @@ class ChoreManager:
         await self._async_change(change)
 
     async def _async_change(self, change):
-        async with self._lock:
-            now = dt_util.now()
-            # Record what the old rota says before it changes.
-            _, reminders = self._process(now)
-            try:
-                result = change(now)
-            finally:
-                await self._async_write()
-        self._notify_listeners()
-        await self._async_remind(reminders)
-        return result
+        reminders: list[tuple[Turn, str]] = []
+        try:
+            async with self._lock:
+                now = dt_util.now()
+                # Record what the old rota says before it changes.
+                _, reminders = self._process(now)
+                try:
+                    return change(now)
+                finally:
+                    await self._async_write()
+        finally:
+            # Also after a rejected change: those turns are already recorded.
+            self._notify_listeners()
+            await self._async_remind(reminders)
 
     def _recorded(self, day: date, chore_id: str, slot_id: str) -> bool:
         key = (day.isoformat(), chore_id, slot_id)

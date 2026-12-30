@@ -86,3 +86,46 @@ def test_a_slot_already_passed_today_starts_from_tomorrow():
     # The first name goes first at the next turn that really happens, and today still shows it.
     for day in (TODAY, date(2027, 1, 13)):
         assert [t.person_id for t in turns_between(late, day, day)] == ["person.alex"]
+
+
+AM = BASE["slots"][0]
+
+
+@pytest.mark.parametrize("patch", [
+    {"name": ["x"]}, {"slots": 5}, {"slots": ["x"]}, {"weekdays": 5}, {"who": ["x"]},
+    {"slots": [{**AM, "id": 5}]}, {"slots": [{**AM, "name": ["x"]}]},
+])
+def test_wrong_types_rejected(patch):
+    with pytest.raises(ChoreError):
+        chore_from_input({**BASE, **patch}, TODAY)
+
+
+@pytest.mark.parametrize("patch", [
+    {"name": "A" * 101},
+    {"slots": [{**AM, "name": "A" * 51}]},
+    {"slots": [{**AM, "id": f"s{i}"} for i in range(25)]},
+    {"who": {"am:0": [f"person.p{i}" for i in range(51)]}},
+])
+def test_oversized_input_rejected(patch):
+    with pytest.raises(ChoreError):
+        chore_from_input({**BASE, **patch}, TODAY)
+
+
+def test_input_at_the_size_limits_accepted():
+    people = [f"person.p{i}" for i in range(50)]
+    slots = [{"id": f"s{i}", "name": "B" * 50, "time": "07:00"} for i in range(24)]
+    chore = chore_from_input(
+        {**BASE, "name": "A" * 100, "slots": slots, "who": {"s0:0": people}}, TODAY)
+    assert len(chore.slots) == 24 and len(chore.who["s0:0"]) == 50
+
+
+@pytest.mark.parametrize("patch", [
+    {"who": {"am:0": ["sensor.anything"]}},
+    {"who": {"am:0": ["alex"]}},
+    {"who": {"am:0": ["person.alex\n"]}},
+    {"slots": [{**AM, "id": "am\n"}]},
+    {"slots": [{**AM, "time": "07:00\n"}]},
+])
+def test_loose_values_rejected(patch):
+    with pytest.raises(ChoreError):
+        chore_from_input({**BASE, **patch}, TODAY)

@@ -7,7 +7,13 @@ import re
 from uuid import uuid4
 
 REPEATS = ("once", "weekly", "monthly")
-_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+MAX_NAME = 100
+MAX_SLOT_NAME = 50
+MAX_SLOTS = 24
+MAX_PEOPLE = 50
+_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
+_PERSON = re.compile(r"person\.[a-z0-9_]+")
+_TIME = re.compile(r"([01][0-9]|2[0-3]):([0-5][0-9])")
 
 
 class ChoreError(ValueError):
@@ -53,25 +59,40 @@ def _date(value: object) -> date:
         raise ChoreError("Pick a date.") from None
 
 
-def _slot(data: dict) -> Slot:
-    slot_id = data.get("id") or uuid4().hex
-    if not _ID.match(str(slot_id)):
-        raise ChoreError("Invalid time of day.")
-    name = str(data.get("name") or "").strip()
+def _typed(value: object, kind: type, message: str):
+    """A missing value becomes an empty one. Anything of another type is rejected."""
+    if value is None:
+        return kind()
+    if not isinstance(value, kind):
+        raise ChoreError(message)
+    return value
+
+
+def _name(value: object, limit: int, missing: str) -> str:
+    name = _typed(value, str, missing).strip()
     if not name:
-        raise ChoreError("Give every time of day a name.")
-    match = re.match(r"^([01]\d|2[0-3]):([0-5]\d)$", str(data.get("time") or ""))
+        raise ChoreError(missing)
+    if len(name) > limit:
+        raise ChoreError(f"Keep names to {limit} characters or fewer.")
+    return name
+
+
+def _slot(data: object) -> Slot:
+    data = _typed(data, dict, "Invalid time of day.")
+    slot_id = _typed(data.get("id"), str, "Invalid time of day.") or uuid4().hex
+    if not _ID.fullmatch(slot_id):
+        raise ChoreError("Invalid time of day.")
+    name = _name(data.get("name"), MAX_SLOT_NAME, "Give every time of day a name.")
+    match = _TIME.fullmatch(str(data.get("time") or ""))
     if not match:
         raise ChoreError("Give every time of day a time.")
-    return Slot(str(slot_id), name, time(int(match[1]), int(match[2])))
+    return Slot(slot_id, name, time(int(match[1]), int(match[2])))
 
 
 def chore_from_input(
     data: dict, today: date, previous: Chore | None = None, now: time | None = None
 ) -> Chore:
-    name = str(data.get("name") or "").strip()
-    if not name:
-        raise ChoreError("Give the chore a name.")
+    name = _name(data.get("name"), MAX_NAME, "Give the chore a name.")
     repeat = data.get("repeat")
     if repeat not in REPEATS:
         raise ChoreError("Choose when the chore happens.")
@@ -82,13 +103,17 @@ def chore_from_input(
         if once_date < today and (previous is None or previous.date != once_date):
             raise ChoreError("The date has already passed.")
     elif repeat == "weekly":
-        weekdays = tuple(sorted({_int(d, 0, 6, "Invalid weekday.") for d in data.get("weekdays") or []}))
+        chosen = _typed(data.get("weekdays"), list, "Invalid weekday.")
+        weekdays = tuple(sorted({_int(d, 0, 6, "Invalid weekday.") for d in chosen}))
         if not weekdays:
             raise ChoreError("Choose at least one weekday.")
     else:
         month_day = _int(data.get("month_day"), 0, 31, "Choose a day of the month.")
 
-    slots = tuple(sorted((_slot(s) for s in data.get("slots") or []), key=lambda s: s.time))
+    raw_slots = _typed(data.get("slots"), list, "Invalid time of day.")
+    if len(raw_slots) > MAX_SLOTS:
+        raise ChoreError(f"Use {MAX_SLOTS} times of day or fewer.")
+    slots = tuple(sorted((_slot(s) for s in raw_slots), key=lambda s: s.time))
     if not slots:
         raise ChoreError("Add at least one time of day.")
     if len({s.id for s in slots}) != len(slots):
@@ -96,8 +121,10 @@ def chore_from_input(
 
     valid = {cell_key(repeat, s.id, d) for s in slots for d in (weekdays or (None,))}
     who: dict[str, tuple[str, ...]] = {}
-    for key, people in (data.get("who") or {}).items():
-        if not isinstance(people, (list, tuple)) or not all(isinstance(p, str) for p in people):
+    for key, people in _typed(data.get("who"), dict, "Invalid list of people.").items():
+        # The format only: a person who was removed from Home Assistant stays in the rota.
+        if (not isinstance(people, (list, tuple)) or len(people) > MAX_PEOPLE
+                or not all(isinstance(p, str) and _PERSON.fullmatch(p) for p in people)):
             raise ChoreError("Invalid list of people.")
         if key in valid and people:
             who[key] = tuple(dict.fromkeys(people))
