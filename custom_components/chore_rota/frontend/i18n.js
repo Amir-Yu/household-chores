@@ -12,6 +12,8 @@ const STRINGS = {
     times: 'Times a day', slot_name: 'Name', slot_time: 'Time', add_time: '+ Add time',
     remove: 'Remove', morning: 'Morning', who: 'Who', who_hint: 'Tap names in the order of turns.',
     reminders: 'Remind the person on duty on their phone', no_phone: 'no phone app',
+    phone_reminders: 'Phone reminders',
+    phone_reminders_hint: 'Who gets a reminder for chores that have reminders on.',
     save: 'Save', cancel: 'Cancel', day_n: 'Day {n} of the month', once_on: 'Once, {date}',
     view: 'View', view_today: 'Today and tomorrow', view_week: 'This week', view_history: 'History',
     week: 'Week', month: 'Month', year: 'Year', turns_per_person: 'Turns per person',

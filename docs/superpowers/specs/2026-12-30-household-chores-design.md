@@ -100,12 +100,20 @@ It records whose turn it was, not whether the chore was done. It starts on the d
 
 At the slot's time, if the chore's switch is on, the person on duty gets a notification with the chore and slot name. The phone is found from the person's Companion app. If none is found, the form says so next to the name. A reminder missed while Home Assistant was off is not sent later.
 
+### Calendar
+
+One read-only calendar, "Household Chores", provided by the integration. Each turn is a 30-minute event titled "chore: person", with the slot name as description. Past events come from history, later ones from the rota. Turns for nobody are left out. Events are not written into other calendars: Home Assistant's calendar actions cannot change or delete an event, so copies would go stale.
+
+### Reminders per person
+
+Administrators can switch reminders off for a person on the Chores page. Everyone starts switched on. A reminder is sent only if the chore's switch and the person's are both on.
+
 ## Calls I made (please check)
 
 1. Only administrators add or edit chores. Everyone else can view.
 2. The week table starts on the day set in Home Assistant.
 3. A monthly day that a month lacks, such as the 31st, falls on the last day.
-4. One reminder switch per chore, not per person.
+4. One reminder switch per chore, plus one per person.
 5. A removed person shows as "nobody" until you reassign the slot.
 6. A finished one-date chore drops off the list the next day.
 7. English only at first, with text kept in translation files so Hebrew can be added.

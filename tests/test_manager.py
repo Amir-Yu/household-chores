@@ -195,3 +195,27 @@ async def test_removing_the_integration_deletes_its_data(hass, hass_storage, set
     await hass.config_entries.async_remove(setup.entry_id)
     await hass.async_block_till_done()
     assert DOMAIN not in hass_storage
+
+
+async def test_muted_person_gets_no_reminder(hass, manager, tick):
+    alex, sam = phone(hass, "alex"), phone(hass, "sam")
+    await manager.async_set_notify("person.alex", False)
+    await manager.async_save(chore_data())
+    await manager.async_save(chore_data("Recycling", "person.sam"))
+    await tick("07:00")
+    assert alex == [] and len(sam) == 1 and len(manager.history) == 2
+
+
+async def test_notify_choice_survives_reload_and_can_be_undone(hass, setup, manager):
+    await manager.async_set_notify("person.alex", False)
+    assert await hass.config_entries.async_reload(setup.entry_id)
+    await hass.async_block_till_done()
+    people = {p["id"]: p["notify"] for p in setup.runtime_data.people()}
+    assert people == {"person.alex": False, "person.sam": True, "person.kim": True}
+    await setup.runtime_data.async_set_notify("person.alex", True)
+    assert all(p["notify"] for p in setup.runtime_data.people())
+
+
+async def test_notify_choice_for_unknown_person_rejected(manager):
+    with pytest.raises(ChoreError):
+        await manager.async_set_notify("person.nobody_here", False)

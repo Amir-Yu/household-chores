@@ -34,7 +34,7 @@ async def async_setup_entry(
         for chore_id in [i for i in entities if i not in manager.chores]:
             del entities[chore_id]
         for item in er.async_entries_for_config_entry(registry, entry.entry_id):
-            if item.unique_id not in manager.chores:
+            if item.domain == "sensor" and item.unique_id not in manager.chores:
                 registry.async_remove(item.entity_id)
         for entity in entities.values():
             if entity.hass:

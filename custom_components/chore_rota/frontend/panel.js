@@ -44,11 +44,12 @@ class HouseholdChoresPanel extends HTMLElement {
     this._menu = document.createElement('ha-menu-button');
     this._duty = el('section');
     this._list = el('section');
+    this._people = el('section', { hidden: true });
     this._form = el('section', { hidden: true });
     this.shadowRoot.append(
       el('style', { textContent: CSS }),
       el('header', {}, this._menu, t('title')),
-      el('main', {}, this._form, this._duty, this._list),
+      el('main', {}, this._form, this._duty, this._list, this._people),
     );
     this._draft = null;
     this._save = onlyOne(() => this._send());
@@ -88,6 +89,7 @@ class HouseholdChoresPanel extends HTMLElement {
     // The open form is left alone so nothing typed is lost.
     this._drawDuty();
     this._drawList();
+    this._drawPeople();
   }
 
   _drawDuty() {
@@ -136,6 +138,23 @@ class HouseholdChoresPanel extends HTMLElement {
             el('span', { class: 'muted' }, describe(chore))),
           actions);
       }),
+    );
+  }
+
+  _drawPeople() {
+    const { people, is_admin: admin } = this._config;
+    this._people.hidden = !admin || people.length === 0;
+    this._people.replaceChildren(
+      el('h2', {}, t('phone_reminders')),
+      el('span', { class: 'muted' }, t('phone_reminders_hint')),
+      ...people.map((person) => el('label', { class: 'row' },
+        el('input', {
+          type: 'checkbox', checked: person.notify,
+          onchange: (e) => this._hass.callWS({
+            type: 'chore_rota/set_notify', person_id: person.id, enabled: e.target.checked,
+          }),
+        }),
+        person.has_phone ? person.name : `${person.name} (${t('no_phone')})`)),
     );
   }
 

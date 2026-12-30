@@ -16,7 +16,7 @@ from homeassistant.util import dt as dt_util, slugify
 from .const import DOMAIN, REMINDER_MESSAGE, SIGNAL_CHANGED
 from .history import due_turns, entry, prune
 from .models import Chore, ChoreError, chore_from_dict, chore_from_input, chore_to_dict
-from .schedule import Turn, occurs_on
+from .schedule import Turn, occurs_on, turns_between
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -33,6 +33,7 @@ class ChoreManager:
         self.hass = hass
         self.chores: dict[str, Chore] = {}
         self.history: list[dict] = []
+        self.muted: set[str] = set()  # people who want no reminders
         self._processed_until: datetime = dt_util.now()
         self._day: date = self._processed_until.date()
         self._store = chore_store(hass)
@@ -46,6 +47,7 @@ class ChoreManager:
             return
         self.chores = {c["id"]: chore_from_dict(c) for c in data["chores"]}
         self.history = data["history"]
+        self.muted = set(data.get("muted", []))
         self._processed_until = dt_util.parse_datetime(data["processed_until"], raise_on_error=True)
 
     @callback
@@ -81,7 +83,8 @@ class ChoreManager:
 
     def people(self) -> list[dict]:
         return sorted(
-            ({"id": s.entity_id, "name": s.name, "has_phone": bool(self.phone_services(s.entity_id))}
+            ({"id": s.entity_id, "name": s.name, "has_phone": bool(self.phone_services(s.entity_id)),
+              "notify": s.entity_id not in self.muted}
              for s in self.hass.states.async_all("person")),
             key=lambda p: p["name"].casefold())
 
@@ -138,6 +141,29 @@ class ChoreManager:
 
         await self._async_change(change)
 
+    async def async_set_notify(self, person_id: str, enabled: bool) -> None:
+        def change(now: datetime) -> None:
+            if not (person_id.startswith("person.") and self.hass.states.get(person_id)):
+                raise ChoreError("Unknown person.")
+            if enabled:
+                self.muted.discard(person_id)
+            else:
+                self.muted.add(person_id)
+
+        await self._async_change(change)
+
+    def recorded_and_planned(self, start: date, end: date) -> list[dict]:
+        """Turns from start to end: history, then the rota for those not yet recorded."""
+        first, last = start.isoformat(), end.isoformat()
+        turns = [e for e in self.history if first <= e["date"] <= last]
+        zone = self._processed_until.tzinfo
+        for chore in self.chores.values():
+            for turn in turns_between(chore, start, end):
+                if (datetime.combine(turn.date, turn.time, tzinfo=zone) > self._processed_until
+                        and not self._recorded(turn.date, turn.chore_id, turn.slot_id)):
+                    turns.append(entry(turn, self.person_name(turn.person_id), None))
+        return turns
+
     async def _async_change(self, change):
         reminders: list[tuple[Turn, str]] = []
         try:
@@ -170,7 +196,8 @@ class ChoreManager:
                 self.history.append(entry(
                     turn, self.person_name(turn.person_id), self.person_name(turn.rota_person_id)))
                 chore = self.chores[turn.chore_id]
-                if chore.reminders and turn.person_id and now - when < REMINDER_WINDOW:
+                if (chore.reminders and turn.person_id and turn.person_id not in self.muted
+                        and now - when < REMINDER_WINDOW):
                     reminders.append((turn, turn.person_id))
             self._processed_until = now
         today = now.date()
@@ -195,6 +222,7 @@ class ChoreManager:
         await self._store.async_save({
             "chores": [chore_to_dict(c) for c in self.chores.values()],
             "history": self.history,
+            "muted": sorted(self.muted),
             "processed_until": self._processed_until.isoformat(),
         })
 

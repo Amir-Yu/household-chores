@@ -18,7 +18,7 @@ from .const import DOMAIN, NAME, SIGNAL_CHANGED
 from .manager import ChoreManager, chore_store
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.CALENDAR, Platform.SENSOR]
 STATIC_URL = "/chore_rota_static"
 PANEL_URL = "chore-rota"
 

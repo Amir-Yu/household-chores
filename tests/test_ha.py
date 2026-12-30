@@ -83,6 +83,7 @@ async def test_set_turn_history_and_delete(ws, tick):
     ("save", {"chore": {}}),
     ("delete", {"chore_id": "x"}),
     ("set_turn", {"chore_id": "x", "date": "2027-01-06", "slot_id": "am", "person_id": None}),
+    ("set_notify", {"person_id": "person.alex", "enabled": False}),
 ])
 async def test_non_admin_can_read_not_write(hass, setup, hass_ws_client, hass_read_only_access_token,
                                             kind, data):
@@ -91,6 +92,12 @@ async def test_non_admin_can_read_not_write(hass, setup, hass_ws_client, hass_re
     assert (await client.receive_json())["error"]["code"] == "unauthorized"
     await client.send_json_auto_id({"type": "chore_rota/config"})
     assert (await client.receive_json())["result"]["is_admin"] is False
+
+
+async def test_set_notify(ws):
+    assert (await ws("set_notify", person_id="person.alex", enabled=False))["success"]
+    people = (await ws("config"))["result"]["people"]
+    assert [p["name"] for p in people if not p["notify"]] == ["Alex"]
 
 
 async def test_invalid_chore_not_saved(ws, manager):

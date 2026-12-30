@@ -104,6 +104,15 @@ async def ws_set_turn(hass, connection, msg, manager):
     connection.send_result(msg["id"], {})
 
 
+@command("set_notify", {vol.Required("person_id"): str, vol.Required("enabled"): bool})
+@websocket_api.require_admin
+@websocket_api.async_response
+@with_manager
+async def ws_set_notify(hass, connection, msg, manager):
+    await manager.async_set_notify(msg["person_id"], msg["enabled"])
+    connection.send_result(msg["id"], {})
+
+
 @command("subscribe")
 @callback
 def ws_subscribe(hass, connection, msg):
@@ -117,5 +126,6 @@ def ws_subscribe(hass, connection, msg):
 
 @callback
 def async_register(hass: HomeAssistant) -> None:
-    for handler in (ws_config, ws_turns, ws_history, ws_save, ws_delete, ws_set_turn, ws_subscribe):
+    for handler in (ws_config, ws_turns, ws_history, ws_save, ws_delete, ws_set_turn, ws_set_notify,
+                    ws_subscribe):
         websocket_api.async_register_command(hass, handler)

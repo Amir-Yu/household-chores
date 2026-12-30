@@ -14,6 +14,7 @@ A Home Assistant integration that answers one question: **who is in charge of wh
 - A dashboard card: today and tomorrow, this week, or history.
 - Optional reminders on the phone of whoever is on duty.
 - One sensor per chore.
+- A calendar of who is on duty, on Home Assistant's Calendar page.
 
 There is no ticking off, no points and no approvals.
 
@@ -48,7 +49,7 @@ Needs Home Assistant 2025.1 or newer and [HACS](https://hacs.xyz/).
 
 ## Set up people
 
-Each household member needs a Person under **Settings → People**. For reminders, they also need the Home Assistant Companion app on their phone, linked to that Person. Turn reminders on for each chore.
+Each household member needs a Person under **Settings → People**. For reminders, they also need the Home Assistant Companion app on their phone, linked to that Person. Turn reminders on for each chore. To stop reminders for one person, untick them under **Phone reminders** on the Chores page.
 
 Only administrators can add, edit, delete or swap. Everyone else can view.
 
@@ -60,6 +61,10 @@ Add **Household Chores** from the card list, or:
 type: custom:chore-rota-card
 view: today   # today, week or history
 ```
+
+## Calendar
+
+The integration adds a **Household Chores** calendar. Each turn is a 30-minute entry such as "Walk the dog: Dana". It follows the rota, including turns changed by hand; past entries match the history. It is read-only, and is not copied to Google or other external calendars.
 
 ## History
 
