@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Household Chores",
+        "description": "Adds a Chores page to the sidebar."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already set up."
+    }
+  }
+}

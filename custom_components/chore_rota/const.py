@@ -1,0 +1,6 @@
+"""Constants for Household Chores."""
+DOMAIN = "chore_rota"
+NAME = "Household Chores"
+REMINDER_MESSAGE = "{slot}: your turn"
+NOBODY = "nobody"
+SIGNAL_CHANGED = f"{DOMAIN}_changed"
